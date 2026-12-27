@@ -1,0 +1,80 @@
+# Builds the training set from NASA's archives, trains the networks and scores the test stars.
+# Start it by hand from the Actions tab. Try it with a small number of stars first.
+name: train from NASA data
+on:
+  workflow_dispatch:
+    inputs:
+      stars:
+        description: "How many stars to use (0 means all of them)"
+        default: "200"
+permissions:
+  contents: read
+env:
+  SHARDS: 20
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - run: python -c "from exofinder.catalog import fetch_catalog; print(len(fetch_catalog()), 'KOIs')"
+      - uses: actions/upload-artifact@v4
+        with: { name: catalog, path: data/koi.csv }
+
+  build:
+    needs: catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 5   # keeps the load on NASA's archive low
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with: { name: catalog, path: data }
+      - env:
+          STARS: ${{ inputs.stars }}
+        run: |
+          limit=(); [ "$STARS" = "0" ] || limit=(--limit "$STARS")
+          exofinder build "${limit[@]}" --shard ${{ matrix.shard }} --shards "$SHARDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "parts-${{ matrix.shard }}", path: data/parts, if-no-files-found: ignore }
+
+  train:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with: { name: catalog, path: data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: parts-*, path: data/parts, merge-multiple: true }
+      - run: exofinder pack
+      - run: exofinder train
+      - run: exofinder evaluate | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: exofinder compare
+      - run: exofinder export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: |
+            data/views.npz
+            models
+            results
+            web/model.js
+            web/results.js
