@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exoplanet-finder"
+version = "1.0.0"
+description = "A 1D CNN that tells real planets from impostors in NASA Kepler light curves"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Arush Giri" }]
+dependencies = [
+  "astropy>=6", "matplotlib>=3.8", "numpy>=1.26", "pandas>=2.1",
+  "requests>=2.31", "scikit-learn>=1.4", "scipy>=1.11", "torch>=2.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+exofinder = "exofinder.cli:main"
+
+[tool.setuptools]
+packages = ["exofinder"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:File may have been truncated"]
