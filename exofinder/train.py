@@ -121,3 +121,5 @@ class Finder:
     def score(self, inputs):
         parts = tensors(inputs, np.arange(len(inputs["whole"])))
         return np.mean([scores(net, parts) for net in self.nets], axis=0)
+
+# ﹏𓊝﹏

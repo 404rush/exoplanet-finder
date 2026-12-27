@@ -70,3 +70,5 @@ def test_short_dips_are_restored_the_same_way():
         js = node(f"const p=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(LAB.fillDip(p[0],p[1],{days},{hours / 24},{half})))",
                   [whole.tolist(), zoom.tolist()])
         assert np.allclose(js, fill_dip(whole, zoom, days, hours), atol=1e-9)
+
+# ﹏𓊝﹏

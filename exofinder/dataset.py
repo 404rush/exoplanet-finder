@@ -106,3 +106,5 @@ def split(table, test_share=0.15):
     side = np.where(ticket < test_share, "test", "train").astype(object)
     side[table.kepid.to_numpy() == KEPLER_90] = "kepler-90"
     return side
+
+# ﹏𓊝﹏

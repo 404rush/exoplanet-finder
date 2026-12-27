@@ -126,3 +126,5 @@ def show(report):
     for item in report["by_period"]:
         top = f"{item['to_days']}" if item["to_days"] else "more"
         print(f"  {item['from_days']:>4} to {top:>4s} days     {item['planets']['right']}/{item['planets']['count']}")
+
+# ﹏𓊝﹏

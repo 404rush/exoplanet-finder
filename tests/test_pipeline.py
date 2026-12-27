@@ -48,3 +48,5 @@ def test_train_and_evaluate_on_an_easy_set(tmp_path, monkeypatch):
     assert report["headline"]["auc"]["value"] > 0.95
     scores = pd.read_csv(tmp_path / "results/test_scores.csv")
     assert report["by_reason"]["Eclipsing stars"]["count"] == (scores.disposition == "impostor").sum()
+
+# ﹏𓊝﹏

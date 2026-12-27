@@ -20,6 +20,7 @@ from sklearn.metrics import roc_auc_score
 from exofinder.catalog import REASONS, load_catalog
 from exofinder.dataset import candidates_of, load, split
 from exofinder.explain import explain
+from exofinder.export import MARK
 from exofinder.lightcurve import depth_ppm, fill_dip
 from exofinder.score import as_inputs, score_signal
 from exofinder.settings import KEPLER_90, RESULTS
@@ -120,8 +121,10 @@ def main():
             "whole": [round(float(v) * 1e6, 1) for v in whole], "zoom": [round(float(v) * 1e6, 1) for v in zoom],
         })
     Path("web/signals.js").write_text(
-        f"globalThis.SIGNALS_MODEL = {json.dumps(model_id())};\nglobalThis.SIGNALS = {json.dumps(signals)};\n")
+        f"globalThis.SIGNALS_MODEL = {json.dumps(model_id())};\nglobalThis.SIGNALS = {json.dumps(signals)};\n{MARK}", encoding="utf-8")
 
 
 if __name__ == "__main__":
     main()
+
+# ﹏𓊝﹏

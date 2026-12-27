@@ -74,3 +74,5 @@ def test_catalog_reply_is_read_and_errors_are_raised(monkeypatch):
     monkeypatch.setattr(catalog.requests, "get", lambda *a, **k: Reply("<?xml?><VOTABLE>bad column"))
     with pytest.raises(RuntimeError):
         catalog.query("select nothing")
+
+# ﹏𓊝﹏

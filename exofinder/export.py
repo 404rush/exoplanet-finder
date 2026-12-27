@@ -10,6 +10,7 @@ from .settings import MODELS, RESULTS
 from .train import Finder, model_id
 
 WEB = MODELS.parent / "web"
+MARK = "// ﹏𓊝﹏\n"
 
 
 def merged(conv, norm):
@@ -43,7 +44,7 @@ def export(out=WEB):
     model = {"id": model_id(), "cutoff": finder.cutoff, "count": len(finder.nets), "shapes": shapes,
              "weights": base64.b64encode(packed.tobytes()).decode()}
     out.mkdir(exist_ok=True)
-    (out / "model.js").write_text(f"globalThis.MODEL = {json.dumps(model)};\n")
+    (out / "model.js").write_text(f"globalThis.MODEL = {json.dumps(model)};\n{MARK}", encoding="utf-8")
 
     results = {"test": report}
     for key, name in (("comparison", "comparison.json"), ("outside", "outside_check.json")):
@@ -52,5 +53,7 @@ def export(out=WEB):
             results[key] = found
         else:
             print(f"{name} is missing or belongs to another model, so the page leaves it out")
-    (out / "results.js").write_text(f"globalThis.RESULTS = {json.dumps(results)};\n")
+    (out / "results.js").write_text(f"globalThis.RESULTS = {json.dumps(results)};\n{MARK}", encoding="utf-8")
     print(f"wrote {out / 'model.js'} and {out / 'results.js'}")
+
+# ﹏𓊝﹏

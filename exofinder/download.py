@@ -87,3 +87,5 @@ def fetch_many(kepids, folder=FITS_DIR, workers=4, handle=None):
             if count % 50 == 0 or count == len(jobs):
                 print(f"{count}/{len(jobs)} stars, {len(failed)} failed", flush=True)
     return failed
+
+# ﹏𓊝﹏

@@ -18,3 +18,5 @@ def test_planet_without_timing_gives_a_clear_error(monkeypatch):
     monkeypatch.setattr(catalog, "query", lambda sql: row)
     with pytest.raises(LookupError, match="timing"):
         catalog.planet_by_name("X b")
+
+# ﹏𓊝﹏

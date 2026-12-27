@@ -69,3 +69,5 @@ def draw(result, title, path=None):
     figure.savefig(path, dpi=140, metadata={"Author": "Arush Giri"})
     plt.close(figure)
     return path
+
+# ﹏𓊝﹏

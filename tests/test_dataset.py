@@ -21,3 +21,5 @@ def test_undecided_candidates_are_left_out():
         "koi_period": [1, 2, 3, np.nan], "koi_time0bk": 1, "koi_duration": 1,
     })
     assert labelled(table).label.tolist() == [1, 0]
+
+# ﹏𓊝﹏

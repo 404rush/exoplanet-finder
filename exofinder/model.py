@@ -48,3 +48,5 @@ class TransitNet(nn.Module):
         if self.use[2]:
             parts.append(depth.unsqueeze(1))
         return self.decide(torch.cat(parts, 1)).squeeze(1)
+
+# ﹏𓊝﹏
