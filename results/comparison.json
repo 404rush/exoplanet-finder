@@ -1,0 +1,56 @@
+{
+ "model": "a85572860d9d",
+ "models": [
+  {
+   "model": "Random forest on period, duration and depth",
+   "auc": 0.913,
+   "average_precision": 0.8107
+  },
+  {
+   "model": "Only the whole orbit",
+   "auc": 0.9359,
+   "average_precision": 0.8767
+  },
+  {
+   "model": "Only the zoom",
+   "auc": 0.9645,
+   "average_precision": 0.9388
+  },
+  {
+   "model": "Random forest on the same views",
+   "auc": 0.9705,
+   "average_precision": 0.9467
+  },
+  {
+   "model": "Both views, no depth",
+   "auc": 0.9759,
+   "average_precision": 0.9532
+  },
+  {
+   "model": "Gradient boosting on the same views",
+   "auc": 0.9778,
+   "average_precision": 0.9555
+  },
+  {
+   "model": "This network, both views and depth",
+   "auc": 0.979,
+   "average_precision": 0.9549
+  }
+ ],
+ "network_ahead_of": {
+  "Random forest on the same views": {
+   "lead": 0.0085,
+   "range": [
+    0.0025,
+    0.0146
+   ]
+  },
+  "Gradient boosting on the same views": {
+   "lead": 0.0012,
+   "range": [
+    -0.0029,
+    0.005
+   ]
+  }
+ }
+}

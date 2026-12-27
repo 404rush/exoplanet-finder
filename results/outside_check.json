@@ -1,0 +1,75 @@
+{
+ "model": "a85572860d9d",
+ "kepler_90_three_quarters": [
+  {
+   "planet": "Kepler-90 b",
+   "koi": "K00351.06",
+   "period": 7.01,
+   "transits": 30,
+   "depth_ppm": 70,
+   "score": 0.041,
+   "called": "impostor"
+  },
+  {
+   "planet": "Kepler-90 c",
+   "koi": "K00351.05",
+   "period": 8.72,
+   "transits": 23,
+   "depth_ppm": 87,
+   "score": 0.031,
+   "called": "impostor"
+  },
+  {
+   "planet": "Kepler-90 d",
+   "koi": "K00351.03",
+   "period": 59.74,
+   "transits": 4,
+   "depth_ppm": 491,
+   "score": 0.928,
+   "called": "planet"
+  },
+  {
+   "planet": "Kepler-90 e",
+   "koi": "K00351.04",
+   "period": 91.94,
+   "transits": 2,
+   "depth_ppm": 457,
+   "score": 0.588,
+   "called": "planet"
+  },
+  {
+   "planet": "Kepler-90 f",
+   "koi": "K00351.07",
+   "period": 124.92,
+   "transits": 1,
+   "depth_ppm": 189,
+   "score": 0.21,
+   "called": "impostor"
+  },
+  {
+   "planet": "Kepler-90 g",
+   "koi": "K00351.02",
+   "period": 210.6,
+   "transits": 1,
+   "depth_ppm": 3782,
+   "score": 0.576,
+   "called": "planet"
+  },
+  {
+   "planet": "Kepler-90 h",
+   "koi": "K00351.01",
+   "period": 331.6,
+   "transits": 1,
+   "depth_ppm": 8423,
+   "score": 0.897,
+   "called": "planet"
+  }
+ ],
+ "outside_sample": {
+  "candidates": 75,
+  "stars": 47,
+  "planets": 18,
+  "auc": 0.942,
+  "accuracy": 0.88
+ }
+}
