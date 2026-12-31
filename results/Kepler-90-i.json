@@ -1,0 +1,11 @@
+{
+ "model": "cd0769229e37",
+ "name": "Kepler-90 i",
+ "days": 14.4,
+ "score": 0.703,
+ "cutoff": 0.575,
+ "depth_ppm": 73.349,
+ "transits": 74,
+ "light_distance_arcsec": 1.3,
+ "light_certainty": 1.22
+}

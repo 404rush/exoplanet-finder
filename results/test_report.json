@@ -1,88 +1,88 @@
 {
- "model": "951a72732a4a",
- "test_candidates": 1144,
- "test_stars": 1009,
+ "model": "cd0769229e37",
+ "test_candidates": 1143,
+ "test_stars": 1008,
  "test_planets": 403,
- "cutoff": 0.42,
+ "cutoff": 0.575,
  "headline": {
   "auc": {
-   "value": 0.982,
+   "value": 0.9926,
    "range": [
-    0.974,
-    0.989
+    0.988,
+    0.996
    ]
   },
   "average_precision": {
-   "value": 0.9647,
+   "value": 0.9848,
    "range": [
-    0.947,
-    0.98
+    0.972,
+    0.993
    ]
   },
   "accuracy": {
-   "value": 0.9476,
+   "value": 0.965,
    "range": [
-    0.935,
-    0.96
+    0.953,
+    0.976
    ]
   },
   "planets_found": {
-   "value": 0.9504,
+   "value": 0.9429,
    "range": [
-    0.929,
-    0.971
+    0.919,
+    0.966
    ]
   },
   "impostors_caught": {
-   "value": 0.946,
+   "value": 0.977,
    "range": [
-    0.93,
-    0.962
+    0.966,
+    0.988
    ]
   },
   "planet_calls_correct": {
-   "value": 0.9054,
+   "value": 0.9572,
    "range": [
-    0.876,
-    0.933
+    0.935,
+    0.977
    ]
   }
  },
  "by_reason": {
   "Eclipsing stars": {
    "count": 226,
-   "right": 224,
-   "share": 0.991,
+   "right": 220,
+   "share": 0.973,
    "range": [
-    0.968,
-    0.998
+    0.943,
+    0.988
    ]
   },
   "Light from a neighbouring star": {
    "count": 86,
-   "right": 68,
-   "share": 0.791,
+   "right": 81,
+   "share": 0.942,
    "range": [
-    0.693,
-    0.863
+    0.871,
+    0.975
    ]
   },
   "Copy of another star's signal": {
    "count": 15,
-   "right": 12,
-   "share": 0.8,
+   "right": 11,
+   "share": 0.733,
    "range": [
-    0.548,
-    0.93
+    0.48,
+    0.891
    ]
   },
   "Not shaped like a transit": {
    "count": 155,
-   "right": 152,
-   "share": 0.981,
+   "right": 154,
+   "share": 0.994,
    "range": [
-    0.945,
-    0.993
+    0.964,
+    0.999
    ]
   }
  },
@@ -92,20 +92,20 @@
    "to_ppm": 100,
    "planets": {
     "count": 45,
-    "right": 39,
-    "share": 0.867,
+    "right": 43,
+    "share": 0.956,
     "range": [
-     0.738,
-     0.937
+     0.852,
+     0.988
     ]
    },
    "impostors": {
-    "count": 169,
-    "right": 162,
-    "share": 0.959,
+    "count": 170,
+    "right": 164,
+    "share": 0.965,
     "range": [
-     0.917,
-     0.98
+     0.925,
+     0.984
     ]
    }
   },
@@ -114,20 +114,20 @@
    "to_ppm": 300,
    "planets": {
     "count": 123,
-    "right": 118,
-    "share": 0.959,
+    "right": 114,
+    "share": 0.927,
     "range": [
-     0.908,
-     0.983
+     0.867,
+     0.961
     ]
    },
    "impostors": {
-    "count": 160,
-    "right": 141,
-    "share": 0.881,
+    "count": 159,
+    "right": 155,
+    "share": 0.975,
     "range": [
-     0.822,
-     0.923
+     0.937,
+     0.99
     ]
    }
   },
@@ -136,20 +136,20 @@
    "to_ppm": 1000,
    "planets": {
     "count": 165,
-    "right": 160,
-    "share": 0.97,
+    "right": 159,
+    "share": 0.964,
     "range": [
-     0.931,
-     0.987
+     0.923,
+     0.983
     ]
    },
    "impostors": {
-    "count": 121,
-    "right": 110,
-    "share": 0.909,
+    "count": 120,
+    "right": 116,
+    "share": 0.967,
     "range": [
-     0.845,
-     0.948
+     0.917,
+     0.987
     ]
    }
   },
@@ -158,20 +158,20 @@
    "to_ppm": 10000,
    "planets": {
     "count": 66,
-    "right": 63,
-    "share": 0.955,
+    "right": 62,
+    "share": 0.939,
     "range": [
-     0.875,
-     0.984
+     0.854,
+     0.976
     ]
    },
    "impostors": {
     "count": 92,
-    "right": 91,
-    "share": 0.989,
+    "right": 92,
+    "share": 1.0,
     "range": [
-     0.941,
-     0.998
+     0.96,
+     1.0
     ]
    }
   },
@@ -180,20 +180,20 @@
    "to_ppm": null,
    "planets": {
     "count": 4,
-    "right": 3,
-    "share": 0.75,
+    "right": 2,
+    "share": 0.5,
     "range": [
-     0.301,
-     0.954
+     0.15,
+     0.85
     ]
    },
    "impostors": {
     "count": 199,
-    "right": 197,
-    "share": 0.99,
+    "right": 196,
+    "share": 0.985,
     "range": [
-     0.964,
-     0.997
+     0.957,
+     0.995
     ]
    }
   }
@@ -204,20 +204,20 @@
    "to_days": 3,
    "planets": {
     "count": 47,
-    "right": 41,
-    "share": 0.872,
+    "right": 42,
+    "share": 0.894,
     "range": [
-     0.748,
-     0.94
+     0.774,
+     0.954
     ]
    },
    "impostors": {
-    "count": 317,
-    "right": 309,
-    "share": 0.975,
+    "count": 316,
+    "right": 312,
+    "share": 0.987,
     "range": [
-     0.951,
-     0.987
+     0.968,
+     0.995
     ]
    }
   },
@@ -226,20 +226,20 @@
    "to_days": 10,
    "planets": {
     "count": 136,
-    "right": 133,
-    "share": 0.978,
+    "right": 132,
+    "share": 0.971,
     "range": [
-     0.937,
-     0.992
+     0.927,
+     0.989
     ]
    },
    "impostors": {
     "count": 147,
-    "right": 134,
-    "share": 0.912,
+    "right": 141,
+    "share": 0.959,
     "range": [
-     0.855,
-     0.948
+     0.914,
+     0.981
     ]
    }
   },
@@ -257,11 +257,11 @@
    },
    "impostors": {
     "count": 100,
-    "right": 89,
-    "share": 0.89,
+    "right": 97,
+    "share": 0.97,
     "range": [
-     0.814,
-     0.937
+     0.915,
+     0.99
     ]
    }
   },
@@ -279,11 +279,11 @@
    },
    "impostors": {
     "count": 67,
-    "right": 64,
-    "share": 0.955,
+    "right": 65,
+    "share": 0.97,
     "range": [
-     0.876,
-     0.985
+     0.898,
+     0.992
     ]
    }
   },
@@ -292,20 +292,20 @@
    "to_days": null,
    "planets": {
     "count": 19,
-    "right": 18,
-    "share": 0.947,
+    "right": 15,
+    "share": 0.789,
     "range": [
-     0.754,
-     0.991
+     0.567,
+     0.915
     ]
    },
    "impostors": {
     "count": 110,
-    "right": 105,
-    "share": 0.955,
+    "right": 108,
+    "share": 0.982,
     "range": [
-     0.898,
-     0.98
+     0.936,
+     0.995
     ]
    }
   }
@@ -313,63 +313,57 @@
  "calibration": [
   {
    "score_from": 0.0,
-   "count": 604,
-   "mean_score": 0.015,
-   "planet_share": 0.005
+   "count": 677,
+   "mean_score": 0.009,
+   "planet_share": 0.006
   },
   {
    "score_from": 0.1,
-   "count": 56,
-   "mean_score": 0.141,
-   "planet_share": 0.107
+   "count": 24,
+   "mean_score": 0.148,
+   "planet_share": 0.125
   },
   {
    "score_from": 0.2,
-   "count": 36,
-   "mean_score": 0.237,
-   "planet_share": 0.083
+   "count": 13,
+   "mean_score": 0.248,
+   "planet_share": 0.231
   },
   {
    "score_from": 0.3,
-   "count": 23,
-   "mean_score": 0.35,
-   "planet_share": 0.304
+   "count": 12,
+   "mean_score": 0.335,
+   "planet_share": 0.25
   },
   {
    "score_from": 0.4,
-   "count": 16,
-   "mean_score": 0.451,
-   "planet_share": 0.438
-  },
-  {
-   "score_from": 0.5,
-   "count": 22,
-   "mean_score": 0.552,
-   "planet_share": 0.591
+   "count": 13,
+   "mean_score": 0.465,
+   "planet_share": 0.462
   },
   {
    "score_from": 0.6,
-   "count": 31,
-   "mean_score": 0.663,
-   "planet_share": 0.71
+   "count": 10,
+   "mean_score": 0.646,
+   "planet_share": 0.9
   },
   {
    "score_from": 0.7,
-   "count": 46,
-   "mean_score": 0.756,
-   "planet_share": 0.935
+   "count": 19,
+   "mean_score": 0.763,
+   "planet_share": 0.632
   },
   {
    "score_from": 0.8,
-   "count": 78,
-   "mean_score": 0.858,
-   "planet_share": 0.936
+   "count": 16,
+   "mean_score": 0.843,
+   "planet_share": 0.812
   },
   {
    "score_from": 0.9,
-   "count": 232,
-   "mean_score": 0.954,
-   "planet_share": 0.974
+   "count": 351,
+   "mean_score": 0.984,
+   "planet_share": 0.983
   }
  ],
  "kepler_90": [
@@ -378,49 +372,49 @@
    "koi": "K00351.06",
    "days": 7.0,
    "depth_ppm": 114,
-   "score": 0.907
+   "score": 0.999
   },
   {
    "planet": "Kepler-90 c",
    "koi": "K00351.05",
    "days": 8.7,
    "depth_ppm": 124,
-   "score": 0.944
+   "score": 0.999
   },
   {
    "planet": "Kepler-90 d",
    "koi": "K00351.03",
    "days": 59.7,
    "depth_ppm": 502,
-   "score": 0.99
+   "score": 0.999
   },
   {
    "planet": "Kepler-90 e",
    "koi": "K00351.04",
    "days": 91.9,
    "depth_ppm": 457,
-   "score": 0.991
+   "score": 0.999
   },
   {
    "planet": "Kepler-90 f",
    "koi": "K00351.07",
    "days": 124.9,
-   "depth_ppm": 571,
-   "score": 0.899
+   "depth_ppm": 572,
+   "score": 0.974
   },
   {
    "planet": "Kepler-90 g",
    "koi": "K00351.02",
    "days": 210.6,
    "depth_ppm": 3994,
-   "score": 0.796
+   "score": 0.954
   },
   {
    "planet": "Kepler-90 h",
    "koi": "K00351.01",
    "days": 331.6,
    "depth_ppm": 8208,
-   "score": 0.904
+   "score": 0.955
   }
  ]
 }

@@ -1,55 +1,98 @@
 {
- "model": "951a72732a4a",
+ "model": "cd0769229e37",
  "models": [
   {
    "model": "Random forest on period, duration and depth",
-   "auc": 0.9126,
-   "average_precision": 0.8088
+   "auc": 0.9128,
+   "average_precision": 0.8103
+  },
+  {
+   "model": "Without all three clues",
+   "auc": 0.981,
+   "average_precision": 0.9595
+  },
+  {
+   "model": "Without the light's position",
+   "auc": 0.9831,
+   "average_precision": 0.9613
   },
   {
    "model": "Only the whole orbit",
-   "auc": 0.9549,
-   "average_precision": 0.9109
+   "auc": 0.9834,
+   "average_precision": 0.9685
   },
   {
    "model": "Only the zoom",
-   "auc": 0.9682,
-   "average_precision": 0.9423
+   "auc": 0.9883,
+   "average_precision": 0.9791
   },
   {
    "model": "Random forest on the same views",
-   "auc": 0.9742,
-   "average_precision": 0.9514
+   "auc": 0.9903,
+   "average_precision": 0.9785
+  },
+  {
+   "model": "Without the second dip",
+   "auc": 0.9904,
+   "average_precision": 0.9846
   },
   {
    "model": "Gradient boosting on the same views",
-   "auc": 0.9795,
-   "average_precision": 0.9584
-  },
-  {
-   "model": "Both views, no depth",
-   "auc": 0.9813,
-   "average_precision": 0.963
+   "auc": 0.9917,
+   "average_precision": 0.9827
   },
   {
    "model": "This network",
-   "auc": 0.982,
-   "average_precision": 0.9647
+   "auc": 0.9926,
+   "average_precision": 0.9848
+  },
+  {
+   "model": "Without odd and even dips",
+   "auc": 0.9934,
+   "average_precision": 0.9869
   }
  ],
  "network_ahead_of": {
   "Random forest on the same views": {
-   "lead": 0.0078,
+   "lead": 0.0023,
    "range": [
-    0.0022,
-    0.0136
+    -0.0002,
+    0.0053
    ]
   },
   "Gradient boosting on the same views": {
-   "lead": 0.0025,
+   "lead": 0.0009,
    "range": [
     -0.0015,
-    0.0066
+    0.0032
+   ]
+  },
+  "Without odd and even dips": {
+   "lead": -0.0008,
+   "range": [
+    -0.0028,
+    0.0007
+   ]
+  },
+  "Without the second dip": {
+   "lead": 0.0022,
+   "range": [
+    -0.0006,
+    0.0061
+   ]
+  },
+  "Without the light's position": {
+   "lead": 0.0095,
+   "range": [
+    0.0046,
+    0.0148
+   ]
+  },
+  "Without all three clues": {
+   "lead": 0.0116,
+   "range": [
+    0.0057,
+    0.0182
    ]
   }
  }

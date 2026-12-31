@@ -28,7 +28,7 @@ def score_signal(files, period, t0, duration, others=(), finder=None):
     inputs = as_inputs(views)
     near = np.abs(fold(time, period, t0)) < duration / 48
     return {"score": float(finder.score(inputs)[0]), "cutoff": finder.cutoff, "views": views,
-            "clues": clues(finder, inputs), "depth_ppm": float(depth_ppm(views["zoom"])),
+            "clues": clues(finder, inputs), "days": float(period), "depth_ppm": float(depth_ppm(views["zoom"])),
             "transits": int(np.unique(np.round((time[near] - t0) / period)).size)}
 
 
@@ -60,7 +60,7 @@ def score_by_hand(kepid, period, t0, duration):
 def save(result, title):
     """Keep the numbers next to the picture."""
     distance, certainty, _ = (round(float(v), 2) for v in result["views"]["facts"])
-    keep = {"model": model_id(), "name": title, **{k: round(result[k], 3) for k in ("score", "cutoff", "depth_ppm")},
+    keep = {"model": model_id(), "name": title, "days": round(result["days"], 1), **{k: round(result[k], 3) for k in ("score", "cutoff", "depth_ppm")},
             "transits": result["transits"], "light_distance_arcsec": distance, "light_certainty": certainty}
     path = RESULTS / f"{title.replace(' ', '-')}.json"
     path.parent.mkdir(exist_ok=True)
@@ -68,7 +68,7 @@ def save(result, title):
     return path
 
 
-PANELS = (("whole", "Whole orbit"), ("zoom", "Zoom on the dip"), ("odd", "Odd and even dips"),
+PANELS = (("whole", "Whole orbit"), ("zoom", "Zoom on the dip"), ("odd", "Odd and even (grey) dips"),
           ("second", "Deepest other dip"), ("shift", "Movement of the light"))
 
 
@@ -80,10 +80,11 @@ def draw(result, title, path=None):
 
     figure, axes = plt.subplots(1, len(PANELS), figsize=(19, 3.4), layout="constrained")
     for axis, (key, name) in zip(axes, PANELS):
-        for part, colour in ((key, "#5a2fc2"), *([("even", "#ff6a55")] if key == "odd" else [])):
+        for part, colour in ((key, "#1f4fd6"), *([("even", "#7f8693")] if key == "odd" else [])):
             values = np.asarray(result["views"][part]) * (1000 if key == "shift" else 1e6)
             axis.plot(np.linspace(-0.5, 0.5, len(values)), values, ".", ms=4, color=colour)
         axis.set_title(name, loc="left")
+        axis.set_xlabel("Share of the orbit" if key == "whole" else "Share of the window around the dip")
         axis.set_ylabel("Milliarcseconds" if key == "shift" else "Change in light (ppm)")
         axis.spines[["top", "right"]].set_visible(False)
     figure.suptitle(f"{title}: planet score {result['score']:.2f}", x=0.01, ha="left")

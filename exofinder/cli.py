@@ -72,7 +72,10 @@ def main():
         print(f"{args.name}: score {result['score']:.3f}, called {call} (cutoff {result['cutoff']})")
         print(f"dip {result['depth_ppm']:.0f} ppm deep, {result['transits']} transits in the data")
         distance, certainty, _ = result["views"]["facts"]
-        if certainty >= 5:  # chance alone stays below about 3.5
+        if certainty >= 5 and distance < 1:  # chance alone stays below about 3.5
+            print(f"the light moves a little during the dip, but the dip comes from this star or right beside it "
+                  f"({distance:.1f} arcseconds from the centre of the light)")
+        elif certainty >= 5:
             print(f"the light moves during the dip: the dimming star is about {distance:.1f} arcseconds "
                   f"from the centre of the light ({certainty:.0f} times the error)")
         else:

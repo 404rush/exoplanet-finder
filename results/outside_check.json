@@ -1,8 +1,8 @@
 {
- "model": "951a72732a4a",
+ "model": "cd0769229e37",
  "candidates": 75,
  "stars": 47,
  "planets": 18,
- "auc": 0.932,
- "accuracy": 0.88
+ "auc": 0.945,
+ "accuracy": 0.853
 }

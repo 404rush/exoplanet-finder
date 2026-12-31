@@ -1,0 +1,10 @@
+{
+ "model": "cd0769229e37",
+ "candidates": 1958,
+ "above_cutoff": 709,
+ "agrees_with_nasa_score": {
+  "count": 1370,
+  "share": 0.598,
+  "nasa_above_half": 0.834
+ }
+}

@@ -6,6 +6,7 @@ import json
 import numpy as np
 import pandas as pd
 import torch
+from sklearn.metrics import roc_curve
 
 from .catalog import REASONS, load_catalog
 from .dataset import UNITS, load, split
@@ -18,9 +19,12 @@ MARK = "// ﹏𓊝﹏\n"
 
 
 # Signals shown on the page, all on stars that were kept out of training.
-SHOWN = ["K00351.01", "K00351.06", "K00941.01", "K02046.01", "K06103.01", "K03763.01",
-         "K07740.01", "K03989.01", "K00502.01", "K03099.01", "K00377.02"]
-NOTES = {"K00377.02": "A neighbouring planet pulls on it, so its transits come early or late and stacking them smears the dip"}
+SHOWN = ["K00351.01", "K00351.06", "K00941.01", "K06103.01", "K03763.01", "K07740.01", "K03989.01",
+         "K03099.01", "K00502.01", "K00263.01", "K00862.01", "K00377.02"]
+NOTES = {"K00351.01": "The deepest other dip is planet g. It crossed about a day off its timetable, so it was not cut out",
+         "K00502.01": "The version that could not see the light move gave this a planet score of 0.98",
+         "K03099.01": "The version that could not see the light move gave this a planet score of 0.93",
+         "K00377.02": "A neighbouring planet pulls on it, so its transits come early or late and stacking them smears the dip"}
 
 
 def stored_views(path=DATASET):
@@ -64,6 +68,26 @@ def signals(finder, path=DATASET):
             **compact({key: value[row] for key, value in raw.items()}),
         })
     return sorted(out, key=lambda signal: not signal["right"])
+
+
+def curves():
+    """The ROC curve and the spread of scores on the test stars."""
+    table = pd.read_csv(RESULTS / "test_scores.csv")
+    planet = (table.disposition == "planet").to_numpy()
+    wrong, found, _ = roc_curve(planet, table.score)
+    edges = np.linspace(0, 1, 21)
+    return {"roc": [[round(float(x), 4), round(float(y), 4)] for x, y in zip(wrong, found)],
+            "spread": {name: np.histogram(table.score[rows], edges)[0].tolist()
+                       for name, rows in (("planets", planet), ("impostors", ~planet))}}
+
+
+def kepler_90(path=DATASET):
+    """The folded dip of every Kepler-90 planet in the dataset, for the figure at the top."""
+    table, _ = load(path)
+    rows = np.flatnonzero(split(table) == "kepler-90")
+    zoom, catalog = stored_views(path)["zoom"], load_catalog().set_index("kepoi_name")
+    return {table.name[row]: {"hours": round(float(catalog.koi_duration[table.name[row]]), 2),
+                              "zoom": [round(float(v) * 1e6, 1) for v in zoom[row]]} for row in rows}
 
 
 def ranking():
@@ -115,7 +139,7 @@ def export(out=WEB):
     out.mkdir(exist_ok=True)
     (out / "model.js").write_text(f"globalThis.MODEL = {json.dumps(model)};\n{MARK}", encoding="utf-8")
 
-    results = {"test": report}
+    results = {"test": report, **curves(), "kepler_90_views": kepler_90()}
     for key, name in (("comparison", "comparison.json"), ("outside", "outside_check.json"),
                       ("kepler_90_i", "Kepler-90-i.json")):
         found = json.loads((RESULTS / name).read_text()) if (RESULTS / name).exists() else {}
