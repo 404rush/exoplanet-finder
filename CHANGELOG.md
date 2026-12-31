@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 (31 December 2026)
+
+- Training no longer settles for its first pass on a small or easy set. When two versions of a network order the check signals equally well, the one with the smaller loss is kept
+
 ## 1.2.0 (31 December 2026)
 
 - The build now measures three more clues for every signal: whether the light moves during the dip and from how far away the dip comes, whether odd and even dips differ, and a zoom on the deepest other dip in the orbit

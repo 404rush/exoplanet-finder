@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 import torch
-from sklearn.metrics import average_precision_score
+from sklearn.metrics import average_precision_score, log_loss
 from sklearn.model_selection import StratifiedGroupKFold
 
 from .dataset import load, split
@@ -41,7 +41,12 @@ def scores(net, parts):
 
 
 def fit(inputs, label, fit_rows, check_rows, seed=SEED, epochs=60, patience=10, **options):
-    """Train one network and keep the version that did best on the check rows."""
+    """Train one network and keep the version that did best on the check rows.
+
+    Best means the highest average precision. That only looks at the order of the scores, and on
+    a small or easy set the first pass can already get the order perfect while every score is
+    still close to 0.5. Between two versions with the same order, the smaller loss wins.
+    """
     torch.manual_seed(seed)
     net = TransitNet(**options)
     data, check = tensors(inputs, fit_rows), tensors(inputs, check_rows)
@@ -49,7 +54,7 @@ def fit(inputs, label, fit_rows, check_rows, seed=SEED, epochs=60, patience=10, 
     steps = int(np.ceil(len(truth) / 64))
     optimiser = torch.optim.AdamW(net.parameters(), lr=1e-3, weight_decay=1e-3)
     plan = torch.optim.lr_scheduler.OneCycleLR(optimiser, 3e-3, total_steps=steps * epochs)
-    best, best_state, waited = -1.0, None, 0
+    best, best_state, waited = (-1.0, 0.0), None, 0
     for _ in range(epochs):
         net.train()
         for rows in torch.randperm(len(truth)).split(64):
@@ -58,7 +63,8 @@ def fit(inputs, label, fit_rows, check_rows, seed=SEED, epochs=60, patience=10, 
             loss.backward()
             optimiser.step()
             plan.step()
-        now = average_precision_score(label[check_rows], scores(net, check))
+        score = scores(net, check)
+        now = (average_precision_score(label[check_rows], score), -log_loss(label[check_rows], score, labels=[0, 1]))
         if now > best:
             best, best_state, waited = now, copy.deepcopy(net.state_dict()), 0
         else:
@@ -66,7 +72,7 @@ def fit(inputs, label, fit_rows, check_rows, seed=SEED, epochs=60, patience=10, 
             if waited >= patience:
                 break
     net.load_state_dict(best_state)
-    return net, best
+    return net, best[0]
 
 
 def folds(table, rows, parts=5):

@@ -78,7 +78,7 @@ def test_every_clue_trains_and_candidates_are_ranked_fairly(tmp_path, monkeypatc
     found = rank.rank(tmp_path / "views.npz", tmp_path / "results").set_index("name")
     assert len(found) == 110 and train.Finder(tmp_path / "models").rich
     truth = pd.Series(moving, names).loc[found.index]
-    assert found.score[~truth].min() > found.score[truth].max()
+    assert found.score[~truth].min() > 0.8 and found.score[truth].max() < 0.2
     side = pd.Series(dataset.split(pd.DataFrame({"kepid": kepid, "label": 0})), names).loc[found.index]
     assert set(found.networks[side == "train"]) == {1} and set(found.networks[side == "test"]) == {5}
 
