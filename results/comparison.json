@@ -32,7 +32,7 @@
    "average_precision": 0.963
   },
   {
-   "model": "This network, both views and depth",
+   "model": "This network",
    "auc": 0.982,
    "average_precision": 0.9647
   }

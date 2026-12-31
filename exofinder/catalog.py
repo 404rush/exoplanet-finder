@@ -16,6 +16,7 @@ TAP = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 COLUMNS = [
     "kepid", "kepoi_name", "kepler_name", "koi_disposition",
     "koi_period", "koi_time0bk", "koi_duration", "koi_depth", "koi_model_snr",
+    "koi_prad", "koi_teq", "koi_score",
     "koi_fpflag_nt", "koi_fpflag_ss", "koi_fpflag_co", "koi_fpflag_ec",
 ]
 
@@ -51,12 +52,11 @@ def load_catalog(path=CATALOG):
     return pd.read_csv(path)
 
 
-def labelled(table):
-    """Keep the KOIs with a settled answer. label is 1 for a planet and 0 for an impostor."""
-    known = table[table.koi_disposition.isin(["CONFIRMED", "FALSE POSITIVE"])]
-    known = known.dropna(subset=["koi_period", "koi_time0bk", "koi_duration"]).copy()
-    known["label"] = (known.koi_disposition == "CONFIRMED").astype(int)
-    return known.reset_index(drop=True)
+def usable(table):
+    """Signals with a known orbit. label is 1 for a planet, 0 for an impostor, -1 for undecided."""
+    known = table.dropna(subset=["koi_period", "koi_time0bk", "koi_duration"]).copy()
+    known["label"] = known.koi_disposition.map({"CONFIRMED": 1, "FALSE POSITIVE": 0, "CANDIDATE": -1})
+    return known.dropna(subset=["label"]).astype({"label": int}).reset_index(drop=True)
 
 
 def planet_by_name(name):

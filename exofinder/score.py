@@ -1,33 +1,35 @@
 """Score one signal straight from NASA's files."""
 
+import json
+
 import numpy as np
 
 from .catalog import load_catalog, planet_by_name
-from .dataset import candidates_of, scale_depth
+from .dataset import candidates_of, others_of, prepare
 from .download import fetch_star
-from .lightcurve import depth_ppm, make_views, normalise, read_star
+from .explain import clues
+from .lightcurve import depth_ppm, fold, make_views, read_star
 from .settings import RESULTS
-from .train import Finder
+from .train import Finder, model_id
 
 
-def as_inputs(whole, zoom):
-    """One pair of raw views as a batch the networks accept."""
-    whole, zoom = np.asarray(whole, "f4")[None], np.asarray(zoom, "f4")[None]
-    return {"whole": normalise(whole), "zoom": normalise(zoom), "depth": scale_depth(depth_ppm(zoom))}
+def as_inputs(views):
+    """One candidate's raw views as a batch the networks accept."""
+    return prepare({key: np.asarray(value)[None] for key, value in views.items()})
 
 
 def score_signal(files, period, t0, duration, others=(), finder=None):
     """Score a dip that repeats every `period` days, starting from raw light curve files."""
-    time, flux = read_star(files)
-    views = make_views(time, flux, period, t0, duration, others)
+    time, flux, place, share = read_star(files)
+    views = make_views(time, flux, place, period, t0, duration, others, share)
     if views is None:
         raise ValueError("Too little data to fold this signal")
     finder = finder or Finder()
-    inputs = as_inputs(*views)
-    passes = int(np.unique(np.round((time - t0) / period)[
-        np.abs((time - t0 + period / 2) % period - period / 2) < duration / 48]).size)
+    inputs = as_inputs(views)
+    near = np.abs(fold(time, period, t0)) < duration / 48
     return {"score": float(finder.score(inputs)[0]), "cutoff": finder.cutoff, "views": views,
-            "depth_ppm": float(depth_ppm(np.asarray(views[1]))), "transits": passes}
+            "clues": clues(finder, inputs), "depth_ppm": float(depth_ppm(views["zoom"])),
+            "transits": int(np.unique(np.round((time[near] - t0) / period)).size)}
 
 
 def score_koi(name):
@@ -38,8 +40,7 @@ def score_koi(name):
         raise LookupError(f"{name} is not in the KOI table")
     kepid = int(row.kepid.iloc[0])
     orbits = candidates_of(catalog, kepid)
-    others = [orbit for other, orbit in orbits.items() if other != name]
-    return score_signal(fetch_star(kepid), *orbits[name], others=others)
+    return score_signal(fetch_star(kepid), *orbits[name], others=others_of(orbits, name))
 
 
 def score_planet(name, kepid):
@@ -56,24 +57,41 @@ def score_by_hand(kepid, period, t0, duration):
     return score_signal(fetch_star(kepid), period, t0, duration, others)
 
 
+def save(result, title):
+    """Keep the numbers next to the picture."""
+    distance, certainty, _ = (round(float(v), 2) for v in result["views"]["facts"])
+    keep = {"model": model_id(), "name": title, **{k: round(result[k], 3) for k in ("score", "cutoff", "depth_ppm")},
+            "transits": result["transits"], "light_distance_arcsec": distance, "light_certainty": certainty}
+    path = RESULTS / f"{title.replace(' ', '-')}.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(keep, indent=1) + "\n")
+    return path
+
+
+PANELS = (("whole", "Whole orbit"), ("zoom", "Zoom on the dip"), ("odd", "Odd and even dips"),
+          ("second", "Deepest other dip"), ("shift", "Movement of the light"))
+
+
 def draw(result, title, path=None):
-    """Save the two views the network read."""
+    """Save a picture of everything the network could read."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    figure, axes = plt.subplots(1, 2, figsize=(11, 3.4), layout="constrained")
-    for axis, view, name in zip(axes, result["views"], ("Whole orbit", "Zoom on the dip")):
-        axis.plot(np.linspace(-0.5, 0.5, len(view)), np.asarray(view) * 1e6, ".", ms=4, color="#24407a")
+    figure, axes = plt.subplots(1, len(PANELS), figsize=(19, 3.4), layout="constrained")
+    for axis, (key, name) in zip(axes, PANELS):
+        for part, colour in ((key, "#5a2fc2"), *([("even", "#ff6a55")] if key == "odd" else [])):
+            values = np.asarray(result["views"][part]) * (1000 if key == "shift" else 1e6)
+            axis.plot(np.linspace(-0.5, 0.5, len(values)), values, ".", ms=4, color=colour)
         axis.set_title(name, loc="left")
-        axis.set_xlabel("Fraction of the view")
+        axis.set_ylabel("Milliarcseconds" if key == "shift" else "Change in light (ppm)")
         axis.spines[["top", "right"]].set_visible(False)
-    axes[0].set_ylabel("Change in light (ppm)")
     figure.suptitle(f"{title}: planet score {result['score']:.2f}", x=0.01, ha="left")
     path = path or RESULTS / f"{title.replace(' ', '-')}.png"
     path.parent.mkdir(exist_ok=True)
     figure.savefig(path, dpi=140, metadata={"Author": "Arush Giri"})
     plt.close(figure)
     return path
+
 
 # ﹏𓊝﹏

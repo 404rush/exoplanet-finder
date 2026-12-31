@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from exofinder import dataset, evaluate, train
 from test_lightcurve import FILES
@@ -48,5 +49,59 @@ def test_train_and_evaluate_on_an_easy_set(tmp_path, monkeypatch):
     assert report["headline"]["auc"]["value"] > 0.95
     scores = pd.read_csv(tmp_path / "results/test_scores.csv")
     assert report["by_reason"]["Eclipsing stars"]["count"] == (scores.disposition == "impostor").sum()
+
+def test_every_clue_trains_and_candidates_are_ranked_fairly(tmp_path, monkeypatch):
+    """Impostors differ from planets only in where the light is. Undecided signals follow the same rule."""
+    from exofinder import rank
+    from exofinder.dataset import UNITS
+
+    rng = np.random.default_rng(2)
+    count = 330
+    label, moving = np.tile([0, 1, -1], 110), np.tile([1, 0, 0, 1, 0, 1], 55).astype(bool)
+    raw = {key: rng.normal(0, 3e-5, (count, 201 if key == "whole" else 101)) for key in UNITS}
+    raw["whole"][:, 99:102] -= 1e-3
+    for key in ("zoom", "odd", "even"):
+        raw[key][:, 40:61] -= 1e-3
+    raw["shift"][moving, 40:61] += 5e-3
+    facts = np.column_stack([np.where(moving, 5, 0.1), np.where(moving, 60, 1), np.full(count, 0.5)])
+    names = np.array([f"K{i:05d}.01" for i in range(count)])
+    kepid = np.arange(count) // 3 + 1_000_000  # each undecided signal shares its star with two settled ones
+    np.savez(tmp_path / "views.npz", name=names, kepid=kepid, label=label, facts=facts.astype("f4"),
+             **{key: np.rint(value / UNITS[key]).astype("i4") for key, value in raw.items()})
+    koi = pd.DataFrame({"kepoi_name": names, "koi_period": 5.0, "koi_score": np.where(moving, 0.1, 0.9)})
+    monkeypatch.setattr(rank, "load_catalog", lambda: koi)
+    quick = train.fit
+    monkeypatch.setattr(train, "fit", lambda *a, **k: quick(*a, **k, epochs=40, patience=40))
+    train.train(tmp_path / "views.npz", tmp_path / "models")
+    monkeypatch.setattr(rank, "model_id", lambda: "test")
+    monkeypatch.setattr(rank, "Finder", lambda: train.Finder(tmp_path / "models"))
+    found = rank.rank(tmp_path / "views.npz", tmp_path / "results").set_index("name")
+    assert len(found) == 110 and train.Finder(tmp_path / "models").rich
+    truth = pd.Series(moving, names).loc[found.index]
+    assert found.score[~truth].min() > found.score[truth].max()
+    side = pd.Series(dataset.split(pd.DataFrame({"kepid": kepid, "label": 0})), names).loc[found.index]
+    assert set(found.networks[side == "train"]) == {1} and set(found.networks[side == "test"]) == {5}
+
+
+def test_missing_stars_are_retried_and_reported(tmp_path, monkeypatch):
+    names = [f"K{i:05d}.01" for i in range(12)]
+    koi = pd.DataFrame({"kepid": range(12), "kepoi_name": names, "koi_disposition": "CONFIRMED", "koi_period": 59.737,
+                        "koi_time0bk": 158.96, "koi_duration": 8.0})
+    calls = []
+
+    def fetch(stars, workers, handle):
+        calls.append(list(stars))
+        for kepid in stars[:4]:
+            handle(int(kepid), FILES)
+        return {int(k): "archive down" for k in stars[4:]}
+
+    monkeypatch.setattr(dataset, "load_catalog", lambda: koi)
+    monkeypatch.setattr(dataset, "FITS_DIR", tmp_path / "fits")
+    monkeypatch.setattr(dataset, "fetch_many", fetch)
+    with pytest.raises(SystemExit, match="4 of 12 stars are missing"):
+        dataset.build(out=tmp_path / "data" / "views.npz")
+    assert [len(c) for c in calls] == [12, 8]
+    assert len(dataset.load(tmp_path / "data" / "views.npz")[0]) == 8  # what arrived is kept
+
 
 # ﹏𓊝﹏

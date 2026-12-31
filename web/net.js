@@ -44,7 +44,7 @@
   };
 
   const branch = (x, layers) => {
-    let length = x.length;
+    let length = x.length / layers[0].shape[1];
     for (let i = 0; i < layers.length; i += 2) {
       x = conv(conv(x, length, layers[i]), length, layers[i + 1]);
       x = pool(x, layers[i + 1].shape[0], length);
@@ -71,26 +71,37 @@
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   };
 
-  // The same preparation as normalise(), depth_ppm() and scale_depth() in Python.
-  const prepare = (whole, zoom) => {
-    const scale = (v) => {
-      const mid = median(v), depth = mid - Math.min(...v);
-      return Float32Array.from(v, (x) => (x - mid) / (depth > 0 ? depth : 1));
-    };
-    const c = zoom.length >> 1;
+  // The same preparation as prepare() in exofinder/dataset.py. A clue that is missing gets the
+  // value that says nothing.
+  const LENGTH = 101;
+  const prepare = (views) => {
+    const { whole, zoom, odd = zoom, even = zoom, second, shift, distance = 0, certainty = 0 } = views;
+    const fall = (v) => { const d = median(v) - Math.min(...v); return d > 0 ? d : 1; };
+    const over = (v, by) => { const mid = median(v); return Array.from(v, (x) => (x - mid) / by); };
+    const depth = fall(zoom), c = LENGTH >> 1, none = new Array(LENGTH).fill(0);
+    const top = shift ? Math.max(...shift.map(Math.abs)) || 1 : 1;
+    const rows = [over(zoom, depth), over(odd, depth), over(even, depth),
+      second ? over(second, depth).map((x) => Math.max(-5, Math.min(5, x))) : none, shift ? shift.map((x) => x / top) : none];
     const ppm = Math.min(1e6, Math.max(1, (median(zoom) - median(zoom.slice(c - 4, c + 5))) * 1e6));
-    return { whole: scale(whole), zoom: scale(zoom), depth: (Math.log10(ppm) - 3) / 1.5, ppm };
+    const facts = [(Math.log10(ppm) - 3) / 1.5, Math.log10(Math.min(100, Math.max(0.1, distance))),
+      Math.log10(1 + Math.min(1000, Math.max(0, certainty)))];
+    return { whole: Float32Array.from(over(whole, fall(whole))), zoom: Float32Array.from(rows.slice(0, ROWS).flat()),
+      facts: facts.slice(0, FACTS), ppm };
   };
 
-  const run = (p) => nets.map((net) => {
-    const a = branch(p.whole, net.whole), b = branch(p.zoom, net.zoom);
-    const x = new Float32Array(a.length + b.length + 1);
-    x.set(a); x.set(b, a.length); x[x.length - 1] = p.depth;
-    return decide(x, net.decide);
-  });
-  const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
-  const score = (whole, zoom) => mean(run(prepare(whole, zoom)).map((z) => 1 / (1 + Math.exp(-z))));
+  const ROWS = shapes.zoom[0][1], FACTS = shapes.decide[0][1] - 2 * 32 * 12;
+  const score = (views) => {
+    const p = prepare(views);
+    const each = nets.map((net) => {
+      const a = branch(p.whole, net.whole), b = branch(p.zoom, net.zoom);
+      const x = new Float32Array(a.length + b.length + FACTS);
+      x.set(a); x.set(b, a.length); x.set(p.facts, a.length + b.length);
+      return 1 / (1 + Math.exp(-decide(x, net.decide)));
+    });
+    return each.reduce((a, b) => a + b, 0) / each.length;
+  };
 
-  globalThis.NET = { score, prepare, median, cutoff };
+  globalThis.NET = { score, prepare, median, cutoff, rich: ROWS > 1 };
 }
+
 // ﹏𓊝﹏

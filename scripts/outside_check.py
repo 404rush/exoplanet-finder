@@ -50,7 +50,7 @@ def main():
         if np.isfinite(whole).all() and np.isfinite(zoom).all():
             stars.append(item["kepid"])
             labels.append(item["label"])
-            scores.append(float(finder.score(as_inputs(whole, zoom))[0]))
+            scores.append(float(finder.score(as_inputs({"whole": whole, "zoom": zoom}))[0]))
     labels, scores = np.array(labels), np.array(scores)
     report = {
         "model": model_id(), "candidates": len(labels), "stars": len(set(stars)), "planets": int(labels.sum()),

@@ -66,27 +66,42 @@
     return out;
   };
 
-  // The two folded views, binned by median as in exofinder/lightcurve.py.
+  const SHARE = 0.02;      // light given by the star next door, when the dip happens there
+  const WOBBLE = 4e-6;     // position noise in arcseconds for each ppm of brightness noise
+
+  // Everything the network reads, binned by median as in exofinder/lightcurve.py. away is the
+  // distance in arcseconds to the star where the dip happens, or 0 for the target itself.
   const views = (input) => {
-    const s = scene(input), { days, lasts } = s;
-    const make = (half, bins, seed) => {
+    const s = scene(input), { days, lasts } = s, away = input.away || 0, share = away ? SHARE : 1;
+    const lost = (phase) => share * (1 - s.light(phase));
+    const make = (value, noiseLevel, from, half, bins, seed, turns = 1) => {
       const rand = noise(seed), wide = (2 * half) / bins;
-      const points = Math.max(1, (YEARS / days) * (wide / READ));
-      const spread = (1.25 * input.grain * 1e-6) / Math.sqrt(points);
+      const points = Math.max(1, (YEARS / days / turns) * (wide / READ));
+      const spread = (1.25 * noiseLevel) / Math.sqrt(points);
       const samples = 9, blur = 5;
       return Array.from({ length: bins }, (_, i) => {
         const inside = Array.from({ length: samples }, (_, j) => {
-          const t = -half + (i + (j + 0.5) / samples) * wide;
+          const t = from - half + (i + (j + 0.5) / samples) * wide;
           let sum = 0;
-          for (let k = 0; k < blur; k++) sum += s.light((t + ((k + 0.5) / blur - 0.5) * READ) / days);
+          for (let k = 0; k < blur; k++) sum += value((t + ((k + 0.5) / blur - 0.5) * READ) / days);
           return sum / blur;
         }).sort((a, b) => a - b);
-        return inside[samples >> 1] - 1 + spread * rand();
+        return inside[samples >> 1] + spread * rand();
       });
     };
-    const zoomHalf = Math.min(2.5 * lasts, days / 2);
-    const whole = make(days / 2, 201, 11), zoom = make(zoomHalf, 101, 29);
-    return { whole: fillDip(whole, zoom, days, lasts, zoomHalf), zoom, zoomHalf, scene: s };
+    const zoomHalf = Math.min(2.5 * lasts, days / 2), grain = input.grain * 1e-6, fall = (p) => -lost(p);
+    const move = (p) => { const d = lost(p); return (away * d) / (1 - d); };
+    const whole = make(fall, grain, 0, days / 2, 201, 11), zoom = make(fall, grain, 0, zoomHalf, 101, 29);
+    const deepest = lost(0), reads = Math.max(1, (YEARS / days) * ((0.8 * lasts) / READ));
+    const error = (1.25 * input.grain * WOBBLE) / Math.sqrt(reads), size = Math.hypot(move(0), 1.2 * error);
+    return {
+      whole: fillDip(whole, zoom, days, lasts, zoomHalf), zoom,
+      odd: make(fall, grain, 0, zoomHalf, 101, 31, 2), even: make(fall, grain, 0, zoomHalf, 101, 37, 2),
+      second: make(fall, grain, days / 2, zoomHalf, 101, 41),
+      shift: make(move, input.grain * WOBBLE, 0, zoomHalf, 101, 43),
+      distance: deepest > 0 ? (size * (1 - deepest)) / deepest : 0, certainty: size / error,
+      zoomHalf, scene: s, share, away,
+    };
   };
 
   globalThis.LAB = { scene, views, fillDip };

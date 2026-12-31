@@ -27,10 +27,12 @@ def test_scoring_by_hand(monkeypatch, capsys, tmp_path):
     monkeypatch.chdir(Path(__file__).parents[1])
     monkeypatch.setattr(score, "fetch_star", lambda kepid: files)
     monkeypatch.setattr(score, "draw", lambda result, title: tmp_path / "views.png")
+    monkeypatch.setattr(score, "RESULTS", tmp_path)
     line = ["exofinder", "score", "test", "--kic", "11442793", "--period", "59.737", "--t0", "158.96", "--duration", "8"]
     monkeypatch.setattr(sys, "argv", line)
     cli.main()
     assert "called a planet" in capsys.readouterr().out
+    assert (tmp_path / "test.json").exists()
     monkeypatch.setattr(sys, "argv", line[:-2])
     with pytest.raises(SystemExit):
         cli.main()

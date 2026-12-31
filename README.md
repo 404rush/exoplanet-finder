@@ -28,7 +28,7 @@ NASA records why it rejected each false positive, so the mistakes can be split b
 | Copy of another star's signal | 12 of 15 (80%) |
 | Light from a neighbouring star | 68 of 86 (79%) |
 
-The last two rows are the weak spot, and both are about light that comes from somewhere else. If a faint pair of eclipsing stars sits next to the target, its light leaks into the same pixels and the dip can look just like a planet's. NASA spots these by checking whether the light shifts sideways in the images. This network only reads brightness over time, so it never sees that. Of the 40 impostors it wrongly called planets, 31 carry NASA's flag for this shift.
+The last two rows are the weak spot, and both are about light that comes from somewhere else. If a faint pair of eclipsing stars sits next to the target, its light leaks into the same pixels and the dip can look just like a planet's. NASA spots these by checking whether the light shifts sideways in the images. The included network only reads brightness over time, so it never sees that. Of the 40 impostors it wrongly called planets, 31 carry NASA's flag for this shift.
 
 Other models were trained on the same stars and scored on the same test set.
 
@@ -40,7 +40,7 @@ Other models were trained on the same stars and scored on the same test set.
 | Random forest on the same views | 0.974 | 0.951 |
 | Gradient boosting on the same views | 0.980 | 0.958 |
 | Both views, no depth | 0.981 | 0.963 |
-| **This network, both views and depth** | 0.982 | 0.965 |
+| **This network** | 0.982 | 0.965 |
 
 Gradient boosting on the same views does about as well as the network. The network is ahead by 0.003, with a 95% range of -0.002 to 0.007, so this test cannot separate them. The choice of model matters less here than the views it is given. The zoom on the dip carries most of the information, the whole orbit adds to it, and the depth of the dip makes little difference.
 
@@ -93,10 +93,11 @@ exofinder export     # updates the web page
 Rebuild the training data from NASA:
 
 ```bash
-exofinder build --limit 200   # try 200 stars first, leave out --limit for all 6,641
+exofinder build --limit 200   # try 200 stars first, leave out --limit for all of them
+exofinder rank                # after training: score the signals NASA has not settled
 ```
 
-The full set is about 50 GB of downloads. Raw files are deleted once a star is folded, and a stopped run carries on where it left off. The workflow `train from NASA data` in the Actions tab does the whole job on GitHub's machines, split into 20 parts. These steps replace the files in `data`, `models`, `results` and `web`, and `git checkout data models results web` brings the committed ones back.
+The full set, with the undecided candidates, is about 60 GB of downloads. Raw files are deleted once a star is folded, and a stopped run carries on where it left off. The workflow `train from NASA data` in the Actions tab does the whole job on GitHub's machines, split into 20 parts. These steps replace the files in `data`, `models`, `results` and `web`, and `git checkout data models results web` brings the committed ones back.
 
 `exofinder export` stops if the test report belongs to an older model and leaves out other results that do. `scripts/outside_check.py` redoes the check on outside data, and its first lines say what it needs.
 
@@ -107,6 +108,16 @@ The full set is about 50 GB of downloads. Raw files are deleted once a star is f
 3. A running median follows the star's own slow changes and divides them out. The dip is masked first, so it is not smoothed away. Dips from the star's other known signals are cut out.
 4. All orbits are stacked on top of each other and reduced to two views, the whole orbit (201 steps) and a zoom on the dip (101 steps). A second dip in the first view means two stars. The zoom shows whether the dip is a flat-bottomed U, as planets make, or a V, as grazing stars make. On long orbits the dip can be narrower than one step of the first view, where the median would drop it, so it is put back from the zoom.
 5. Each network has one branch of convolutions per view. The branches meet in a small decision layer together with the depth of the dip. Five networks, each trained on a different four fifths of the training stars, vote by average.
+
+The build also measures three clues that the brightness views miss:
+
+- **Where the light is.** If a neighbour in the same pixels dims, the centre of the light swings away from it. The raw files record that position for every measurement. The size of the swing gives the distance to the star that dims. Fake neighbours planted 2 and 6 arcseconds away in real Kepler-90 data come back within 5% of the right distance.
+- **Odd and even dips.** Two unlike stars circling each other can pass for one planet with half the orbit. Their dips take turns being deeper and shallower.
+- **The deepest other dip.** The whole orbit is searched for a second eclipse, which gets a zoom of its own, so it cannot be too short to see.
+
+The included model was trained before these were added, so it does not use them and neither do the results above. `exofinder train` uses them as soon as the data in `data/` was made by the current `exofinder build`.
+
+Undecided candidates are never used for training. When one shares its star with a settled signal, `exofinder rank` only asks the networks that never saw that star.
 
 Two rules keep the test fair. The split is by star, so two planets of one star never land on both sides. The cutoff between planet and impostor (0.42) was picked on training stars only.
 
@@ -120,6 +131,7 @@ The design follows [Shallue and Vanderburg (2018)](https://arxiv.org/abs/1712.05
 | `exofinder/dataset.py` | Builds the training set and splits it by star |
 | `exofinder/model.py`, `train.py` | The network and its training |
 | `exofinder/evaluate.py`, `compare.py` | Test scores and other models |
+| `exofinder/rank.py` | Scores for the undecided candidates |
 | `exofinder/score.py`, `cli.py` | Scoring one signal, and the command line |
 | `exofinder/explain.py` | Which parts of a curve moved the answer |
 | `web/net.js`, `web/lab.js` | The networks and the star physics in JavaScript |
@@ -136,11 +148,11 @@ The folding steps and their settings follow [ilfamcc/exoplanet-finder](https://g
 
 **Is a high score a discovery?** No. Confirming a planet takes follow-up observations. Among its planet calls on the test set, about 1 in 10 was an impostor. The test set is 35% planets. Among fresh signals with fewer planets, that share would be worse.
 
-**What about signals NASA has not settled?** They were left out of training and testing, since there is no right answer to check against. They are probably harder than the settled ones, so expect lower scores on them.
+**What about signals NASA has not settled?** They are left out of training and testing, since there is no right answer to check against. They are probably harder than the settled ones, so expect lower scores and more mistakes on them. A high score is a reason to look closer.
 
 **Does it work on light curves made with other code?** Less well. On 75 signals from another project, on stars not used in training, the area under the ROC curve was 0.93. That sample has only 18 planets, so the number is rough. `scripts/outside_check.py` repeats the check.
 
-**What about long orbits?** A planet that crosses its star once or twice in the data gives the network little to work with. A second dip that is narrower than one step of the whole-orbit view is still lost, since the zoom only covers the first one.
+**What about long orbits?** A planet that crosses its star once or twice in the data gives the network little to work with. A second dip that is narrower than one step of the whole-orbit view is lost to the included model.
 
 **What if a planet does not keep perfect time?** It can be missed. Kepler-9 b and c pull on each other, so their transits come early or late. Stacking the orbits then smears the dip. NASA lists the dip of Kepler-9 c as 6,159 ppm, but only 79 ppm is left in the stacked view, and the network misses both planets.
 

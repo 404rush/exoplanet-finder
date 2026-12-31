@@ -4,13 +4,14 @@ import base64
 import json
 
 import numpy as np
+import pandas as pd
 import torch
 
 from .catalog import REASONS, load_catalog
-from .dataset import load, split
-from .explain import explain
+from .dataset import UNITS, load, split
+from .explain import clues, explain
 from .settings import DATASET, MODELS, RESULTS
-from .train import Finder, model_id
+from .train import KEYS, Finder, model_id
 
 WEB = MODELS.parent / "web"
 MARK = "// ﹏𓊝﹏\n"
@@ -22,11 +23,26 @@ SHOWN = ["K00351.01", "K00351.06", "K00941.01", "K02046.01", "K06103.01", "K0376
 NOTES = {"K00377.02": "A neighbouring planet pulls on it, so its transits come early or late and stacking them smears the dip"}
 
 
-def signals(finder, path=DATASET):
-    """The example signals with their views and the stretches that moved the answer."""
-    table, inputs = load(path)
+def stored_views(path=DATASET):
+    """The views as they are stored, in fractions of light and arcseconds."""
     with np.load(path) as f:
-        raw = {key: f[key] for key in ("whole", "zoom")}
+        return {key: f[key] * UNITS[key] if f[key].dtype.kind == "i" else f[key]
+                for key in (*UNITS, "facts") if key in f.files}
+
+
+def compact(views):
+    """Views as short numbers: millionths of the light, and thousandths of an arcsecond."""
+    out = {key: [round(float(v) * 1e3, 3) if key == "shift" else round(float(v) * 1e6, 1) for v in views[key]]
+           for key in UNITS if key in views}
+    if "facts" in views:
+        out["distance"], out["certainty"] = (round(float(v), 2) for v in views["facts"][:2])
+    return out
+
+
+def signals(finder, path=DATASET):
+    """The example signals with their views and what moved the answer."""
+    table, inputs = load(path)
+    raw = stored_views(path)
     row_of = {name: row for row, name in enumerate(table.name)}
     unseen = split(table) != "train"
     catalog = load_catalog().set_index("kepoi_name")
@@ -35,8 +51,8 @@ def signals(finder, path=DATASET):
         row = row_of.get(name)
         if row is None or not unseen[row]:
             continue  # a smaller build may not have it
-        one = {key: value[[row]] for key, value in inputs.items()}
-        entry, planet = catalog.loc[name], bool(table.label[row])
+        one = {key: inputs[key][[row]] for key in KEYS}
+        entry, planet = catalog.loc[name], table.label[row] == 1
         out.append({
             "koi": name, "planet": entry.kepler_name if planet else None, "truth": "planet" if planet else "impostor",
             "why": [] if planet else [text for flag, text in REASONS.items() if entry[flag] == 1],
@@ -44,9 +60,26 @@ def signals(finder, path=DATASET):
             "hours": round(float(entry.koi_duration), 1), "depth": round(float(table.depth[row])),
             "right": bool((finder.score(one)[0] >= finder.cutoff) == planet),
             "pull": {k: [round(float(x), 2) for x in v] for k, v in explain(finder, one).items()},
-            **{key: [round(float(v) * 1e6, 1) for v in raw[key][row]] for key in raw},
+            "clues": {k: round(v, 2) for k, v in clues(finder, one).items()},
+            **compact({key: value[row] for key, value in raw.items()}),
         })
     return sorted(out, key=lambda signal: not signal["right"])
+
+
+def ranking():
+    """The ranked candidates in short form for the page, or None if they belong to another model."""
+    summary = RESULTS / "candidates.json"
+    if not summary.exists():
+        return None
+    summary = json.loads(summary.read_text())
+    if summary["model"] != model_id():
+        print("candidates.csv belongs to another model, so the page leaves it out")
+        return None
+    table = pd.read_csv(RESULTS / "candidates.csv")
+    keep = ["name", "kepid", "score", "period", "depth", "radius_earths", "temperature_k", "nasa_score"]
+    keep += [key for key in ("light_distance_arcsec", "light_certainty") if key in table]
+    rows = [[None if pd.isna(value) else value for value in row] for row in table[keep].astype(object).to_numpy().tolist()]
+    return {"columns": keep, "rows": rows, **summary}
 
 
 def merged(conv, norm):
@@ -83,7 +116,8 @@ def export(out=WEB):
     (out / "model.js").write_text(f"globalThis.MODEL = {json.dumps(model)};\n{MARK}", encoding="utf-8")
 
     results = {"test": report}
-    for key, name in (("comparison", "comparison.json"), ("outside", "outside_check.json")):
+    for key, name in (("comparison", "comparison.json"), ("outside", "outside_check.json"),
+                      ("kepler_90_i", "Kepler-90-i.json")):
         found = json.loads((RESULTS / name).read_text()) if (RESULTS / name).exists() else {}
         if isinstance(found, dict) and found.get("model") == model_id():
             results[key] = found
@@ -93,6 +127,8 @@ def export(out=WEB):
     text = json.dumps(signals(finder))
     (out / "signals.js").write_text(
         f"globalThis.SIGNALS_MODEL = {json.dumps(model_id())};\nglobalThis.SIGNALS = {text};\n{MARK}", encoding="utf-8")
-    print(f"wrote model.js, results.js and signals.js to {out}")
+    text = json.dumps(ranking(), separators=(",", ":"))
+    (out / "candidates.js").write_text(f"globalThis.CANDIDATES = {text};\n{MARK}", encoding="utf-8")
+    print(f"wrote model.js, results.js, signals.js and candidates.js to {out}")
 
 # ﹏𓊝﹏

@@ -10,10 +10,10 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from .dataset import load, split
-from .model import TransitNet
+from .model import TransitNet, rebuild
 from .settings import DATASET, MODELS, SEED
 
-KEYS = ("whole", "zoom", "depth")
+KEYS = ("whole", "zoom", "facts")
 loss_of = torch.nn.functional.binary_cross_entropy_with_logits
 
 
@@ -21,15 +21,16 @@ def tensors(inputs, rows):
     return [torch.from_numpy(np.ascontiguousarray(inputs[k][rows])) for k in KEYS]
 
 
-def vary(whole, zoom, depth):
+def vary(whole, zoom, facts):
     """Fresh variations of a batch that leave the right answer unchanged."""
     flip = torch.rand(len(whole)) < 0.5  # a transit played backwards is still a transit
     whole = torch.where(flip[:, None], whole.flip(1), whole)
-    zoom = torch.where(flip[:, None], zoom.flip(1), zoom)
-    shift = int(torch.randint(-2, 3, (1,)))  # NASA's timing can be off by a few minutes
-    zoom = torch.roll(zoom, shift, 1)
+    zoom = torch.where(flip[:, None, None], zoom.flip(2), zoom)
+    swap = torch.rand(len(whole)) < 0.5  # which transits count as odd is arbitrary
+    zoom = torch.where(swap[:, None, None], zoom[:, [0, 2, 1, 3, 4]], zoom)
+    zoom = torch.roll(zoom, int(torch.randint(-2, 3, (1,))), 2)  # NASA's timing can be off by minutes
     noise = 0.05 * torch.rand(len(whole), 1)
-    return whole + noise * torch.randn_like(whole), zoom + noise * torch.randn_like(zoom), depth
+    return whole + noise * torch.randn_like(whole), zoom + noise[:, None] * torch.randn_like(zoom), facts
 
 
 @torch.no_grad()
@@ -75,14 +76,20 @@ def folds(table, rows, parts=5):
         yield rows[a], rows[b]
 
 
+def size_for(inputs):
+    """Network size for a dataset. Older datasets hold only the first row of the zoom."""
+    return {"rows": 5, "facts": 3} if inputs["rich"] else {"rows": 1, "facts": 1}
+
+
 def train(path=DATASET, out=MODELS):
     table, inputs = load(path)
     label = table.label.to_numpy()
     rows = np.flatnonzero(split(table) == "train")
+    shape = size_for(inputs)
     held = np.full(len(table), np.nan, dtype="f4")
     states = []
     for number, (a, b) in enumerate(folds(table, rows), 1):
-        net, best = fit(inputs, label, a, b, seed=SEED + number)
+        net, best = fit(inputs, label, a, b, seed=SEED + number, **shape)
         held[b] = scores(net, tensors(inputs, b))
         states.append(net.state_dict())
         print(f"network {number}/5: average precision {best:.3f} on its check stars", flush=True)
@@ -111,11 +118,8 @@ class Finder:
     """The trained ensemble, ready to score candidates."""
 
     def __init__(self, folder=MODELS):
-        self.nets = []
-        for state in torch.load(folder / "ensemble.pt", weights_only=True):
-            net = TransitNet()
-            net.load_state_dict(state)
-            self.nets.append(net.eval())
+        self.nets = [rebuild(state) for state in torch.load(folder / "ensemble.pt", weights_only=True)]
+        self.rich = self.nets[0].rows > 1
         self.cutoff = json.loads((folder / "cutoff.json").read_text())["cutoff"]
 
     def score(self, inputs):

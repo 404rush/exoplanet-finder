@@ -1,4 +1,4 @@
-"""Command line: exofinder build, train, evaluate, compare, score, export."""
+"""Command line: exofinder build, train, evaluate, compare, rank, score, export."""
 
 import argparse
 
@@ -21,6 +21,7 @@ def main():
     steps.add_parser("train", help="train the five networks")
     steps.add_parser("evaluate", help="score the unseen test stars")
     steps.add_parser("compare", help="train simpler models for comparison")
+    steps.add_parser("rank", help="score the candidates NASA has not settled")
     steps.add_parser("export", help="write the model and examples used by the web page")
 
     score = steps.add_parser("score", help="score one signal from NASA's files")
@@ -48,11 +49,14 @@ def main():
     elif args.step == "compare":
         from .compare import compare
         compare()
+    elif args.step == "rank":
+        from .rank import rank
+        rank()
     elif args.step == "export":
         from .export import export
         export()
     elif args.step == "score":
-        from .score import draw, score_by_hand, score_koi, score_planet
+        from .score import draw, save, score_by_hand, score_koi, score_planet
         by_hand = [args.period, args.t0, args.duration]
         if any(value is not None for value in by_hand):
             if None in by_hand or not args.kic:
@@ -67,7 +71,13 @@ def main():
         call = "a planet" if result["score"] >= result["cutoff"] else "an impostor"
         print(f"{args.name}: score {result['score']:.3f}, called {call} (cutoff {result['cutoff']})")
         print(f"dip {result['depth_ppm']:.0f} ppm deep, {result['transits']} transits in the data")
-        print(f"views saved to {draw(result, args.name)}")
+        distance, certainty, _ = result["views"]["facts"]
+        if certainty >= 5:  # chance alone stays below about 3.5
+            print(f"the light moves during the dip: the dimming star is about {distance:.1f} arcseconds "
+                  f"from the centre of the light ({certainty:.0f} times the error)")
+        else:
+            print(f"no clear movement of the light during the dip ({certainty:.1f} times the error)")
+        print(f"saved to {save(result, args.name)} and {draw(result, args.name)}")
 
 
 if __name__ == "__main__":

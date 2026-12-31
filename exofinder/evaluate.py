@@ -8,7 +8,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from .catalog import REASONS, load_catalog
 from .dataset import load, split
 from .settings import DATASET, RESULTS
-from .train import Finder, model_id
+from .train import KEYS, Finder, model_id
 
 DEPTHS = [(0, 100), (100, 300), (300, 1000), (1000, 10000), (10000, 1e9)]
 PERIODS = [(0, 3), (3, 10), (10, 30), (30, 100), (100, 1e9)]
@@ -61,9 +61,9 @@ def evaluate(path=DATASET, out=RESULTS):
     test, last = np.flatnonzero(side == "test"), np.flatnonzero(side == "kepler-90")
     finder = Finder()
     everything = load_catalog().set_index("kepoi_name")
-    planets = table.iloc[last].assign(score=finder.score({k: v[last] for k, v in inputs.items()}) if len(last) else [])
+    planets = table.iloc[last].assign(score=finder.score({k: inputs[k][last] for k in KEYS}) if len(last) else [])
     table = table.iloc[test].reset_index(drop=True)
-    table["score"] = finder.score({k: v[test] for k, v in inputs.items()})
+    table["score"] = finder.score({k: inputs[k][test] for k in KEYS})
     label, score = table.label.to_numpy(), table.score.to_numpy()
     catalog = everything.loc[table.name]
     planet_call = score >= finder.cutoff

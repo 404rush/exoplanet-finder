@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (31 December 2026)
+
+- The build now measures three more clues for every signal: whether the light moves during the dip and from how far away the dip comes, whether odd and even dips differ, and a zoom on the deepest other dip in the orbit
+- The networks read the new clues when the training data holds them. The included model and data are still those of 1.1.0, so the published results have not changed
+- `exofinder rank` scores the signals NASA has not settled, using only networks that never trained on their star
+- `exofinder score` reports whether the light moves, and draws every clue
+- `exofinder compare` measures what each clue is worth
+- The page has a star next door in the lab, the new clues for each real signal and a searchable list of candidates. They appear once a model that uses the new clues is exported
+
 ## 1.1.0 (31 December 2026)
 
 - The model is now trained on light curves that this project downloaded from NASA and folded itself: 7,558 signals on 6,614 stars. The training data is included in `data/`
