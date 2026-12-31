@@ -1,6 +1,6 @@
 # Changelog
 
-This as a running log of what changed, why, and what it did to the results. Newest first. Scores are the area under the ROC curve (AUC) on test stars the networks never trained on.
+This is a running log of what changed, why, and what it did to the results. Newest first. Scores are the area under the ROC curve (AUC) on test stars the networks never trained on.
 
 | Version | AUC | Planets found | Impostors caught | What changed |
 | --- | --- | --- | --- | --- |
@@ -9,6 +9,14 @@ This as a running log of what changed, why, and what it did to the results. Newe
 | 1.0.0 | 0.979 | 92.3% | 94.7% | First release |
 
 Versions 1.2.0 to 1.2.2 only changed code, rest follows the 1.1.0 model.
+
+What comes next is in the [roadmap](ROADMAP.md).
+
+## Not released yet
+
+- Wrote a roadmap, after looking for what the current model has not been tested on. The main gap is weak planets. 36% of the undecided candidates have a signal strength under 10, but only 1% of the confirmed planets do.
+- Looked into why the network is stricter than NASA's own score on the candidates. Weak signals explain only part of it. Of the 507 signals that NASA's score favours and the network rejects, 320 have a signal strength of 10 or more. The full reason is not known yet.
+- Checked whether simple physics rules should overrule the network. On training stars scored by a network that never saw them, four rules together would fix 46 false planet calls and lose 149 real planets. For now they will be shown as evidence and will not change the score. The size rule will be tested on its own, since it would fix 21 and lose 8.
 
 ## 1.3.0 (31 December 2026)
 
@@ -53,12 +61,5 @@ This is the biggest jump so far. Ran the full build again, this time on 8,165 st
 - A page that runs the networks in the browser.
 - Very short dips on long orbits are put back into the whole-orbit view, where binning used to lose them. On held-out training stars that raised the share of these planets found from 78% to 84%. The share of impostors caught among them fell from 95.6% to 94.4%.
 - Scored the test set twice for this release, once before that fix (0.977) and once after (0.979).
-
-## Ideas for later
-
-- Search a raw light curve for repeating dips, so it can find signals and not only judge them.
-- Follow planets that run early or late, such as Kepler-9 b and c. Stacking their orbits smears the dip, and the network misses both.
-- Teach the second dip rule without losing anything on real stars.
-- Find out why the network is so much stricter than NASA's own score on the undecided candidates.
 
 ﹏𓊝﹏

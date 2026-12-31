@@ -6,7 +6,7 @@ When a planet crosses in front of its star, the star dims by a tiny amount. So d
 
 `web/index.html` is the project page. The trained networks run in the browser there. It shows real Kepler signals with everything the network reads about them, a transit simulator, the test results and a searchable list of signals that NASA has not settled.
 
-What changed in each version, including what was tried and left out, is in the [changelog](CHANGELOG.md).
+What changed in each version, including what was tried and left out, is in the [changelog](CHANGELOG.md). What comes next is in the [roadmap](ROADMAP.md).
 
 ## Results
 
