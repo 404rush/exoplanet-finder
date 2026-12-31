@@ -74,7 +74,9 @@ jobs:
           name: trained-model
           path: |
             data/views.npz
+            data/koi.csv
             models
             results
             web/model.js
             web/results.js
+            web/signals.js

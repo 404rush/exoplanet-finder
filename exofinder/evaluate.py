@@ -57,12 +57,15 @@ def share(mask, called):
 
 def evaluate(path=DATASET, out=RESULTS):
     table, inputs = load(path)
-    test = np.flatnonzero(split(table) == "test")
+    side = split(table)
+    test, last = np.flatnonzero(side == "test"), np.flatnonzero(side == "kepler-90")
     finder = Finder()
+    everything = load_catalog().set_index("kepoi_name")
+    planets = table.iloc[last].assign(score=finder.score({k: v[last] for k, v in inputs.items()}) if len(last) else [])
     table = table.iloc[test].reset_index(drop=True)
     table["score"] = finder.score({k: v[test] for k, v in inputs.items()})
     label, score = table.label.to_numpy(), table.score.to_numpy()
-    catalog = load_catalog().set_index("kepoi_name").loc[table.name]
+    catalog = everything.loc[table.name]
     planet_call = score >= finder.cutoff
 
     values = measures(label, score, finder.cutoff)
@@ -102,6 +105,12 @@ def evaluate(path=DATASET, out=RESULTS):
         for low in np.arange(0, 1, 0.1)
         if (m := (score >= low) & (score < low + 0.1 + (low > 0.85))).sum() >= 10
     ]
+    report["kepler_90"] = [
+        {"planet": everything.kepler_name[r.name], "koi": r.name, "days": round(float(everything.koi_period[r.name]), 1),
+         "depth_ppm": round(float(r.depth)), "score": round(float(r.score), 3)}
+        for r in planets.itertuples(index=False)
+    ]
+    report["kepler_90"].sort(key=lambda planet: planet["days"])
     out.mkdir(exist_ok=True)
     (out / "test_report.json").write_text(json.dumps(report, indent=1) + "\n")
     table["disposition"] = np.where(label == 1, "planet", "impostor")
@@ -126,5 +135,10 @@ def show(report):
     for item in report["by_period"]:
         top = f"{item['to_days']}" if item["to_days"] else "more"
         print(f"  {item['from_days']:>4} to {top:>4s} days     {item['planets']['right']}/{item['planets']['count']}")
+    if report["kepler_90"]:
+        print("Kepler-90, kept out of training")
+        for planet in report["kepler_90"]:
+            print(f"  {planet['planet']}  {planet['days']:>6} days   {planet['score']:.3f}")
+
 
 # ﹏𓊝﹏

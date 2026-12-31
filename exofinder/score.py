@@ -50,6 +50,12 @@ def score_planet(name, kepid):
     return score_signal(fetch_star(kepid), orbit["period"], orbit["t0"], orbit["duration"], others)
 
 
+def score_by_hand(kepid, period, t0, duration):
+    """Score any repeating dip. t0 is one transit's middle in Kepler days, duration is in hours."""
+    others = [o for o in candidates_of(load_catalog(), kepid).values() if abs(o[0] / period - 1) > 0.001]
+    return score_signal(fetch_star(kepid), period, t0, duration, others)
+
+
 def draw(result, title, path=None):
     """Save the two views the network read."""
     import matplotlib

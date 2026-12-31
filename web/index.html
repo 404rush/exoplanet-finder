@@ -126,9 +126,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #orbits{height:250px;margin-top:20px}
 </style>
 <section class="band k90" id="k90"><div class="in">
-  <h2>Kepler-90, from the raw files</h2>
-  <p style="margin-top:10px">Kepler-90 has eight known planets. The eighth, Kepler-90 i, was found in 2017 by a network of this kind at Google. The star was kept out of training here. These scores come from only three of its 17 quarters of data. The smallest planets, b and c, are lost in the noise, and f crosses once with part of the crossing in a gap.</p>
-  <svg id="orbits" role="img" aria-label="Scores for seven Kepler-90 planets from three quarters of data"></svg>
+  <h2>All seven tested planets of Kepler-90 found</h2>
+  <p style="margin-top:10px">Kepler-90 was kept out of training, and the network still gives all seven of these planets a planet score. The star has an eighth, Kepler-90 i, which Google found in 2017 with a network of this kind. It is not on the list of signals used here, so it has no score yet. Two of the planets, g and h, helped uncover a flaw during development, so for them this is not a blind test.</p>
+  <svg id="orbits" role="img" aria-label="Scores for seven Kepler-90 planets"></svg>
 </div></section>
 
 <style>
@@ -150,7 +150,7 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;font-si
       <li id="out-line">On <span id="out-n"></span> signals prepared by different code, the area under the curve fell to <span id="out-auc"></span>. It is partly tuned to how its training curves were made.</li>
       <li>The lab above assumes a star like the Sun and a circular orbit.</li></ul></div>
   </div>
-  <footer><span>Data: NASA Exoplanet Archive and the Kepler mission at MAST. Training views prepared by, and folding steps after, <a href="https://github.com/ilfamcc/exoplanet-finder">ilfamcc</a>. Example curves other than Kepler-90 from <a href="https://github.com/d3v-shailu/exoplanett-finder">d3v-shailu</a> (MIT). Method after <a href="https://arxiv.org/abs/1712.05044">Shallue and Vanderburg (2018)</a>.</span><span title="rush">﹏𓊝﹏</span></footer>
+  <footer><span>Data: NASA Exoplanet Archive and the Kepler mission at MAST. Folding steps after <a href="https://github.com/ilfamcc/exoplanet-finder">ilfamcc</a>. Network design after <a href="https://arxiv.org/abs/1712.05044">Shallue and Vanderburg (2018)</a>.</span><span title="rush">﹏𓊝﹏</span></footer>
 </div></section>
 
 <script src="model.js"></script>
@@ -265,6 +265,7 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;font-si
     $("r-truth").style.color = right ? "" : "var(--bad)";
     const facts = [["Score", score.toFixed(2)], ["Catalog name", s.koi], ["Orbit", s.period + " days"], ["Dip", `${light(s.depth)}, ${s.hours} hours`]];
     if (s.why.length) facts.push(["NASA's reason", s.why.join(", ")]);
+    if (s.note) facts.push(["Why it is hard", s.note]);
     $("r-facts").innerHTML = facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
     chart($("r-whole"), s.whole, "half an orbit before", "after", "currentColor", fresh && s.pull.whole);
     chart($("r-zoom"), s.zoom, "before", "after", "currentColor", fresh && s.pull.zoom);
@@ -283,15 +284,16 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;font-si
   const boost = comparison?.network_ahead_of["Gradient boosting on the same views"];
   if (boost) $("tie").textContent = boost.range[0] <= 0 && boost.range[1] >= 0 ? "Gradient boosting on the same views ties with the network, so the choice of model matters less than the views it is given." : "";
   $("models").innerHTML = (comparison?.models || [{ model: "This network, both views and depth", auc: head.auc.value }]).map((m) => bar(m.model, (m.auc - 0.5) * 2, m.auc.toFixed(3), "", "thin")).join("");
-  if (outside) { $("out-n").textContent = outside.outside_sample.candidates; $("out-auc").textContent = outside.outside_sample.auc.toFixed(2); }
-  else for (const id of ["k90", "out-line"]) $(id).remove();
+  if (outside) { $("out-n").textContent = outside.candidates; $("out-auc").textContent = outside.auc.toFixed(2); }
+  else $("out-line").remove();
+  if (!test.kepler_90.length) $("k90").remove();
 
   const orbits = () => {
-    if (!outside) return;
-    const svg = $("orbits"), W = svg.clientWidth, H = svg.clientHeight, base = H - 44, top = 44, list = outside.kepler_90_three_quarters;
-    const x = (i) => 28 + (i + 0.5) / list.length * (W - 32), y = (v) => base - v * (base - top), narrow = W < 560;
+    if (!test.kepler_90.length) return;
+    const svg = $("orbits"), W = svg.clientWidth, H = svg.clientHeight, base = H - 44, top = 44, list = test.kepler_90;
+    const narrow = W < 560, first = narrow ? 66 : 150, x = (i) => first + (i + 0.5) / list.length * (W - first), y = (v) => base - v * (base - top);
     svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(NET.cutoff)}" y2="${y(NET.cutoff)}" stroke="#a58be0" stroke-dasharray="4 5"/><text class="axis" x="0" y="${y(NET.cutoff) - 7}">${narrow ? "planet above" : "planet above this line"}</text>` +
-      list.map((p, i) => { const yes = p.score >= NET.cutoff, c = yes ? "var(--sun)" : "var(--coral)", r = 5 + Math.sqrt(p.depth_ppm) / 6; return `<line x1="${x(i)}" x2="${x(i)}" y1="${base}" y2="${y(p.score)}" stroke="${c}" stroke-width="2"/><circle cx="${x(i)}" cy="${y(p.score)}" r="${r}" fill="${c}"/><text class="axis" x="${x(i)}" y="${y(p.score) - r - 6}" text-anchor="middle" style="opacity:1;font-weight:600">${p.score.toFixed(2)}</text><text class="axis" x="${x(i)}" y="${H - 22}" text-anchor="middle" style="opacity:1;font-weight:600">${p.planet.slice(-1)}</text><text class="axis" x="${x(i)}" y="${H - 5}" text-anchor="middle">${narrow ? p.transits + "×" : p.transits + (p.transits > 1 ? " transits" : " transit")}</text>`; }).join("");
+      list.map((p, i) => { const yes = p.score >= NET.cutoff, c = yes ? "var(--sun)" : "var(--coral)", r = 5 + Math.sqrt(p.depth_ppm) / 9; return `<line x1="${x(i)}" x2="${x(i)}" y1="${base}" y2="${y(p.score)}" stroke="${c}" stroke-width="2"/><circle cx="${x(i)}" cy="${y(p.score)}" r="${r}" fill="${c}"/><text class="axis" x="${x(i)}" y="${y(p.score) - r - 6}" text-anchor="middle" style="opacity:1;font-weight:600">${p.score.toFixed(2)}</text><text class="axis" x="${x(i)}" y="${H - 22}" text-anchor="middle" style="opacity:1;font-weight:600">${p.planet.slice(-1)}</text><text class="axis" x="${x(i)}" y="${H - 5}" text-anchor="middle">${Math.round(p.days)}${narrow ? "d" : " days"}</text>`; }).join("");
   };
 
   place(); think(); real(); orbits();

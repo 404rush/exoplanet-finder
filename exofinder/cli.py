@@ -27,6 +27,10 @@ def main():
     score.add_argument("name", help='a KOI such as K00351.07, or a planet such as "Kepler-90 i"')
     score.add_argument("--kic", type=int, help="the star's Kepler number, needed for planet names")
 
+    score.add_argument("--period", type=float, help="days between dips, to score a signal that is in no list")
+    score.add_argument("--t0", type=float, help="middle of one dip, in days since JD 2454833")
+    score.add_argument("--duration", type=float, help="length of the dip in hours")
+
     args = ask.parse_args()
     if args.step == "build":
         from .dataset import build as run
@@ -48,8 +52,13 @@ def main():
         from .export import export
         export()
     elif args.step == "score":
-        from .score import draw, score_koi, score_planet
-        if args.name.upper().startswith("K0"):
+        from .score import draw, score_by_hand, score_koi, score_planet
+        by_hand = [args.period, args.t0, args.duration]
+        if any(value is not None for value in by_hand):
+            if None in by_hand or not args.kic:
+                ask.error("scoring by hand needs --kic, --period, --t0 and --duration together")
+            result = score_by_hand(args.kic, *by_hand)
+        elif args.name.upper().startswith("K0"):
             result = score_koi(args.name.upper())
         elif args.kic:
             result = score_planet(args.name, args.kic)

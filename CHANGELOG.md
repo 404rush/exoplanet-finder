@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (31 December 2026)
+
+- The model is now trained on light curves that this project downloaded from NASA and folded itself: 7,558 signals on 6,614 stars. The training data is included in `data/`
+- Area under the ROC curve on the test stars is 0.982, against 0.979 before. The difference is within the margin of error. The 1.0.0 model scores the same on the new views, so retraining did not add to it
+- Kepler-90 is scored with all of its data. The network finds all seven planets in NASA's signal list
+- The examples on the page come from this project's own data
+- New workflow that scores one signal from NASA's files, set up for Kepler-90 i. `exofinder score` also takes a period, transit time and duration by hand
+- Removed the starter data script and the examples taken from another project
+
 ## 1.0.0 (27 December 2026)
 
 - Data pipeline from the NASA Exoplanet Archive and MAST to folded views

@@ -1,0 +1,32 @@
+# Scores one signal straight from NASA's files. Start it by hand from the Actions tab.
+name: score one signal
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "A KOI such as K00351.07, or a planet such as Kepler-90 i"
+        default: "Kepler-90 i"
+      kic:
+        description: "The star's Kepler number (leave empty for a KOI)"
+        default: "11442793"
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - env:
+          NAME: ${{ inputs.name }}
+          KIC: ${{ inputs.kic }}
+        shell: bash
+        run: |
+          args=("$NAME")
+          [ -z "$KIC" ] || args+=(--kic "$KIC")
+          exofinder score "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: views, path: results/*.png }

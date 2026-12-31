@@ -1,8 +1,7 @@
 """Turn raw Kepler files into the two folded views that the network reads.
 
 The folding steps and their settings (running median window, transit mask, outlier limit and
-view sizes) follow the pipeline of github.com/ilfamcc/exoplanet-finder, so that views made
-here match the ones the starter model was trained on. fill_dip() was added in this project.
+view sizes) follow the pipeline of github.com/ilfamcc/exoplanet-finder. fill_dip() was added in this project.
 """
 
 import numpy as np

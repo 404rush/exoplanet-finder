@@ -1,55 +1,55 @@
 {
- "model": "a85572860d9d",
+ "model": "951a72732a4a",
  "models": [
   {
    "model": "Random forest on period, duration and depth",
-   "auc": 0.913,
-   "average_precision": 0.8107
+   "auc": 0.9126,
+   "average_precision": 0.8088
   },
   {
    "model": "Only the whole orbit",
-   "auc": 0.9359,
-   "average_precision": 0.8767
+   "auc": 0.9549,
+   "average_precision": 0.9109
   },
   {
    "model": "Only the zoom",
-   "auc": 0.9645,
-   "average_precision": 0.9388
+   "auc": 0.9682,
+   "average_precision": 0.9423
   },
   {
    "model": "Random forest on the same views",
-   "auc": 0.9705,
-   "average_precision": 0.9467
-  },
-  {
-   "model": "Both views, no depth",
-   "auc": 0.9759,
-   "average_precision": 0.9532
+   "auc": 0.9742,
+   "average_precision": 0.9514
   },
   {
    "model": "Gradient boosting on the same views",
-   "auc": 0.9778,
-   "average_precision": 0.9555
+   "auc": 0.9795,
+   "average_precision": 0.9584
+  },
+  {
+   "model": "Both views, no depth",
+   "auc": 0.9813,
+   "average_precision": 0.963
   },
   {
    "model": "This network, both views and depth",
-   "auc": 0.979,
-   "average_precision": 0.9549
+   "auc": 0.982,
+   "average_precision": 0.9647
   }
  ],
  "network_ahead_of": {
   "Random forest on the same views": {
-   "lead": 0.0085,
+   "lead": 0.0078,
    "range": [
-    0.0025,
-    0.0146
+    0.0022,
+    0.0136
    ]
   },
   "Gradient boosting on the same views": {
-   "lead": 0.0012,
+   "lead": 0.0025,
    "range": [
-    -0.0029,
-    0.005
+    -0.0015,
+    0.0066
    ]
   }
  }

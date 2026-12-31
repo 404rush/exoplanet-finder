@@ -19,4 +19,21 @@ def test_planet_without_timing_gives_a_clear_error(monkeypatch):
     with pytest.raises(LookupError, match="timing"):
         catalog.planet_by_name("X b")
 
+def test_scoring_by_hand(monkeypatch, capsys, tmp_path):
+    """Kepler-90 d from the three raw files in tests/data, with its timing typed in."""
+    from pathlib import Path
+    from exofinder import cli, score
+    files = sorted((Path(__file__).parent / "data").glob("*_llc.fits"))
+    monkeypatch.chdir(Path(__file__).parents[1])
+    monkeypatch.setattr(score, "fetch_star", lambda kepid: files)
+    monkeypatch.setattr(score, "draw", lambda result, title: tmp_path / "views.png")
+    line = ["exofinder", "score", "test", "--kic", "11442793", "--period", "59.737", "--t0", "158.96", "--duration", "8"]
+    monkeypatch.setattr(sys, "argv", line)
+    cli.main()
+    assert "called a planet" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", line[:-2])
+    with pytest.raises(SystemExit):
+        cli.main()
+
+
 # ﹏𓊝﹏
